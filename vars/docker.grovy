@@ -1,0 +1,33 @@
+def buildImage(imageName) {
+
+    sh "docker build -t ${imageName}:${env.BUILD_NUMBER} ."
+}
+
+def login(credentialsId, username = null) {
+ 
+    if (username) {
+          withCredentials([string(credentialsId: 'DOCKER_PASS', variable: 'DOCKER_PASS')]) {         
+        sh '''
+            echo "$DOCKER_PASS" | docker login -u "mostafam7md" --password-stdin
+           '''
+        }
+    } 
+}
+
+def pushImage(imageName) {
+    sh "docker push ${imageName}:${env.BUILD_NUMBER}"
+}
+
+def deployContainer(containerName, imageName, portMapping = "9000:8080") {
+
+    sh """
+        docker stop ${containerName} || true
+        docker rm ${containerName} || true
+        docker run -d -p ${portMapping} --name ${containerName} ${imageName}:${env.BUILD_NUMBER}
+    """
+}
+
+def cleanup() {
+    sh "docker container prune -f || true"
+    cleanWs()
+}
